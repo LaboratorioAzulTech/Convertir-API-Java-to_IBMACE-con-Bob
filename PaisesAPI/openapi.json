@@ -1,0 +1,107 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PaisesAPI",
+    "description": "PaisesAPI",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/paisesapi/v1"
+    }
+  ],
+  "paths": {
+    "/paises/{nombre}": {
+      "get": {
+        "operationId": "obtenerPais",
+        "summary": "Obtener información de un país por nombre",
+        "description": "Devuelve el nombre, capital, código ISO y moneda del país indicado.",
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "path",
+            "required": true,
+            "description": "Nombre del país a consultar (insensible a mayúsculas y acentos).",
+            "schema": {
+              "type": "string",
+              "example": "Chile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "País encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pais"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "País no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pais": {
+        "type": "object",
+        "required": ["pais", "capital", "iso", "moneda"],
+        "properties": {
+          "pais": {
+            "type": "string",
+            "description": "Nombre oficial del país.",
+            "example": "Chile"
+          },
+          "capital": {
+            "type": "string",
+            "description": "Ciudad capital del país.",
+            "example": "Santiago"
+          },
+          "iso": {
+            "type": "string",
+            "description": "Código ISO 3166-1 alpha-2 del país.",
+            "example": "CL"
+          },
+          "moneda": {
+            "type": "string",
+            "description": "Moneda oficial del país.",
+            "example": "Peso chileno (CLP)"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Descripción del error.",
+            "example": "País no encontrado: Narnia"
+          }
+        }
+      }
+    }
+  }
+}

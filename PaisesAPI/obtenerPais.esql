@@ -1,0 +1,82 @@
+CREATE COMPUTE MODULE obtenerPais_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		-- Obtener el nombre del país desde el parámetro de ruta
+		DECLARE vNombre CHARACTER InputLocalEnvironment.REST.Input.Parameters.nombre;
+
+		IF vNombre IS NULL OR LENGTH(TRIM(vNombre)) = 0 THEN
+			-- 400 Bad Request
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 400;
+			CREATE LASTCHILD OF OutputRoot DOMAIN 'JSON';
+			CREATE FIELD OutputRoot.JSON.Data;
+			SET OutputRoot.JSON.Data.error = 'Falta el parámetro nombre';
+			RETURN TRUE;
+		END IF;
+
+		-- Normalizar: minúsculas y reemplazar vocales acentuadas
+		DECLARE vNorm CHARACTER LOWER(TRIM(vNombre));
+		SET vNorm = REPLACE(vNorm, 'á', 'a');
+		SET vNorm = REPLACE(vNorm, 'é', 'e');
+		SET vNorm = REPLACE(vNorm, 'í', 'i');
+		SET vNorm = REPLACE(vNorm, 'ó', 'o');
+		SET vNorm = REPLACE(vNorm, 'ú', 'u');
+		SET vNorm = REPLACE(vNorm, 'ü', 'u');
+		SET vNorm = REPLACE(vNorm, 'ñ', 'n');
+
+		-- Variables de respuesta
+		DECLARE vPais    CHARACTER '';
+		DECLARE vCapital CHARACTER '';
+		DECLARE vIso     CHARACTER '';
+		DECLARE vMoneda  CHARACTER '';
+
+		-- Tabla de países (equivalente al Map<String,Pais> de Java)
+		IF    vNorm = 'argentina'            THEN SET vPais = 'Argentina';            SET vCapital = 'Buenos Aires';          SET vIso = 'AR'; SET vMoneda = 'Peso argentino (ARS)';
+		ELSEIF vNorm = 'bolivia'             THEN SET vPais = 'Bolivia';              SET vCapital = 'Sucre';                 SET vIso = 'BO'; SET vMoneda = 'Boliviano (BOB)';
+		ELSEIF vNorm = 'brasil'              THEN SET vPais = 'Brasil';               SET vCapital = 'Brasilia';              SET vIso = 'BR'; SET vMoneda = 'Real (BRL)';
+		ELSEIF vNorm = 'canada'              THEN SET vPais = 'Canadá';               SET vCapital = 'Ottawa';                SET vIso = 'CA'; SET vMoneda = 'Dólar canadiense (CAD)';
+		ELSEIF vNorm = 'chile'               THEN SET vPais = 'Chile';                SET vCapital = 'Santiago';              SET vIso = 'CL'; SET vMoneda = 'Peso chileno (CLP)';
+		ELSEIF vNorm = 'colombia'            THEN SET vPais = 'Colombia';             SET vCapital = 'Bogotá';                SET vIso = 'CO'; SET vMoneda = 'Peso colombiano (COP)';
+		ELSEIF vNorm = 'costa rica'          THEN SET vPais = 'Costa Rica';           SET vCapital = 'San José';              SET vIso = 'CR'; SET vMoneda = 'Colón costarricense (CRC)';
+		ELSEIF vNorm = 'cuba'                THEN SET vPais = 'Cuba';                 SET vCapital = 'La Habana';             SET vIso = 'CU'; SET vMoneda = 'Peso cubano (CUP)';
+		ELSEIF vNorm = 'ecuador'             THEN SET vPais = 'Ecuador';              SET vCapital = 'Quito';                 SET vIso = 'EC'; SET vMoneda = 'Dólar estadounidense (USD)';
+		ELSEIF vNorm = 'el salvador'         THEN SET vPais = 'El Salvador';          SET vCapital = 'San Salvador';          SET vIso = 'SV'; SET vMoneda = 'Dólar estadounidense (USD)';
+		ELSEIF vNorm = 'espana'              THEN SET vPais = 'España';               SET vCapital = 'Madrid';                SET vIso = 'ES'; SET vMoneda = 'Euro (EUR)';
+		ELSEIF vNorm = 'estados unidos'      THEN SET vPais = 'Estados Unidos';       SET vCapital = 'Washington D. C.';      SET vIso = 'US'; SET vMoneda = 'Dólar estadounidense (USD)';
+		ELSEIF vNorm = 'francia'             THEN SET vPais = 'Francia';              SET vCapital = 'París';                 SET vIso = 'FR'; SET vMoneda = 'Euro (EUR)';
+		ELSEIF vNorm = 'alemania'            THEN SET vPais = 'Alemania';             SET vCapital = 'Berlín';                SET vIso = 'DE'; SET vMoneda = 'Euro (EUR)';
+		ELSEIF vNorm = 'guatemala'           THEN SET vPais = 'Guatemala';            SET vCapital = 'Ciudad de Guatemala';   SET vIso = 'GT'; SET vMoneda = 'Quetzal (GTQ)';
+		ELSEIF vNorm = 'honduras'            THEN SET vPais = 'Honduras';             SET vCapital = 'Tegucigalpa';           SET vIso = 'HN'; SET vMoneda = 'Lempira (HNL)';
+		ELSEIF vNorm = 'italia'              THEN SET vPais = 'Italia';               SET vCapital = 'Roma';                  SET vIso = 'IT'; SET vMoneda = 'Euro (EUR)';
+		ELSEIF vNorm = 'japon'               THEN SET vPais = 'Japón';                SET vCapital = 'Tokio';                 SET vIso = 'JP'; SET vMoneda = 'Yen (JPY)';
+		ELSEIF vNorm = 'mexico'              THEN SET vPais = 'México';               SET vCapital = 'Ciudad de México';      SET vIso = 'MX'; SET vMoneda = 'Peso mexicano (MXN)';
+		ELSEIF vNorm = 'nicaragua'           THEN SET vPais = 'Nicaragua';            SET vCapital = 'Managua';               SET vIso = 'NI'; SET vMoneda = 'Córdoba (NIO)';
+		ELSEIF vNorm = 'panama'              THEN SET vPais = 'Panamá';               SET vCapital = 'Ciudad de Panamá';      SET vIso = 'PA'; SET vMoneda = 'Balboa (PAB)';
+		ELSEIF vNorm = 'paraguay'            THEN SET vPais = 'Paraguay';             SET vCapital = 'Asunción';              SET vIso = 'PY'; SET vMoneda = 'Guaraní (PYG)';
+		ELSEIF vNorm = 'peru'                THEN SET vPais = 'Perú';                 SET vCapital = 'Lima';                  SET vIso = 'PE'; SET vMoneda = 'Sol (PEN)';
+		ELSEIF vNorm = 'portugal'            THEN SET vPais = 'Portugal';             SET vCapital = 'Lisboa';                SET vIso = 'PT'; SET vMoneda = 'Euro (EUR)';
+		ELSEIF vNorm = 'reino unido'         THEN SET vPais = 'Reino Unido';          SET vCapital = 'Londres';               SET vIso = 'GB'; SET vMoneda = 'Libra esterlina (GBP)';
+		ELSEIF vNorm = 'republica dominicana' THEN SET vPais = 'República Dominicana'; SET vCapital = 'Santo Domingo';       SET vIso = 'DO'; SET vMoneda = 'Peso dominicano (DOP)';
+		ELSEIF vNorm = 'uruguay'             THEN SET vPais = 'Uruguay';              SET vCapital = 'Montevideo';            SET vIso = 'UY'; SET vMoneda = 'Peso uruguayo (UYU)';
+		ELSEIF vNorm = 'venezuela'           THEN SET vPais = 'Venezuela';            SET vCapital = 'Caracas';               SET vIso = 'VE'; SET vMoneda = 'Bolívar digital (VES)';
+		END IF;
+
+		IF vPais = '' THEN
+			-- 404 Not Found
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 404;
+			CREATE LASTCHILD OF OutputRoot DOMAIN 'JSON';
+			CREATE FIELD OutputRoot.JSON.Data;
+			SET OutputRoot.JSON.Data.error = 'País no encontrado: ' || vNombre;
+		ELSE
+			-- 200 OK
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 200;
+			CREATE LASTCHILD OF OutputRoot DOMAIN 'JSON';
+			CREATE FIELD OutputRoot.JSON.Data;
+			SET OutputRoot.JSON.Data.pais    = vPais;
+			SET OutputRoot.JSON.Data.capital = vCapital;
+			SET OutputRoot.JSON.Data.iso     = vIso;
+			SET OutputRoot.JSON.Data.moneda  = vMoneda;
+		END IF;
+
+		RETURN TRUE;
+	END;
+END MODULE;
